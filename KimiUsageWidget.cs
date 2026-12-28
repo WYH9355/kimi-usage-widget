@@ -416,7 +416,7 @@ namespace KimiUsageWidget
 
         public DarkMenuRenderer() : base(new DarkColorTable()) { RoundedEdges = false; }
 
-        static GraphicsPath RoundRect(Rectangle r, int radius)
+        internal static GraphicsPath RoundRect(Rectangle r, int radius)
         {
             int d = radius * 2;
             GraphicsPath p = new GraphicsPath();
@@ -436,8 +436,11 @@ namespace KimiUsageWidget
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+            using (GraphicsPath path = RoundRect(r, 8))
             using (Pen p = new Pen(Border))
-                e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+                e.Graphics.DrawPath(p, path);
         }
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
@@ -660,6 +663,8 @@ namespace KimiUsageWidget
             menu.Items.Add(showItem);
             menu.Items.Add(sepItem);
             menu.Items.Add(exitItem);
+            menu.Opened += delegate { ApplyMenuRegion(menu); };
+            menu.SizeChanged += delegate { ApplyMenuRegion(menu); };
             trayIcon.ContextMenuStrip = menu;
             trayIcon.DoubleClick += delegate { ShowWindow(); };
             trayIcon.Visible = true;
@@ -693,6 +698,18 @@ namespace KimiUsageWidget
             card.SetActive(activeIndex);
             card.SetValues(t);
             priceLabel.Text = string.Format(CultureInfo.InvariantCulture, "等效DSF：¥{0:0.00}", t.Cost);
+        }
+
+        static void ApplyMenuRegion(ContextMenuStrip menu)
+        {
+            if (menu.Width < 4 || menu.Height < 4) return;
+            using (GraphicsPath path = DarkMenuRenderer.RoundRect(
+                new Rectangle(0, 0, menu.Width, menu.Height), 8))
+            {
+                Region old = menu.Region;
+                menu.Region = new Region(path);
+                if (old != null) old.Dispose();
+            }
         }
 
         void ShowWindow()
