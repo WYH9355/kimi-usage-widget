@@ -155,45 +155,55 @@ namespace KimiUsageWidget
 
     internal class UsageCard : CardPanel
     {
-        public Label Sub, InputValue, OutputValue, HitValue;
+        public Label InputValue, OutputValue, HitValue;
+        Label tab7, tab30, sub;
+        readonly int cardWidth;
         static readonly Color Muted = Color.FromArgb(163, 168, 188);
         static readonly Color Fore = Color.FromArgb(232, 234, 241);
         static readonly Color Accent = Color.FromArgb(122, 162, 247);
         const string FontName = "Microsoft YaHei UI";
 
-        readonly int cardWidth;
-
         int P(int v)
         {
-            return (int)Math.Round(v * cardWidth / 262.0);
+            return (int)Math.Round(v * cardWidth / 344.0);
         }
 
-        public UsageCard(string title, int width, int height)
+        public UsageCard(int width, int height, Action<int> onTab)
         {
             cardWidth = width;
             Size = new Size(width, height);
 
-            Label titleLabel = new Label();
-            titleLabel.Text = title;
-            titleLabel.ForeColor = Accent;
-            titleLabel.Font = new Font(FontName, 11F, FontStyle.Bold);
-            titleLabel.AutoSize = true;
-            titleLabel.Location = new Point(P(12), P(8));
-            Controls.Add(titleLabel);
+            tab7 = MakeTab("近 7 天", P(12), onTab, 0);
+            tab30 = MakeTab("近 30 天", P(92), onTab, 1);
+            Controls.Add(tab7);
+            Controls.Add(tab30);
 
-            Sub = new Label();
-            Sub.Text = "0 次请求";
-            Sub.ForeColor = Muted;
-            Sub.Font = new Font(FontName, 8.5F);
-            Sub.AutoSize = false;
-            Sub.Size = new Size(P(110), P(20));
-            Sub.Location = new Point(width - P(12) - P(110), P(10));
-            Sub.TextAlign = ContentAlignment.MiddleRight;
-            Controls.Add(Sub);
+            sub = new Label();
+            sub.Text = "0 次请求";
+            sub.ForeColor = Muted;
+            sub.Font = new Font(FontName, 8.5F);
+            sub.AutoSize = false;
+            sub.Size = new Size(P(110), P(20));
+            sub.Location = new Point(width - P(12) - P(110), P(10));
+            sub.TextAlign = ContentAlignment.MiddleRight;
+            Controls.Add(sub);
 
             InputValue = AddMetric(P(36), "输入 tokens");
             OutputValue = AddMetric(P(62), "输出 tokens");
             HitValue = AddMetric(P(88), "缓存命中率");
+        }
+
+        Label MakeTab(string text, int x, Action<int> onTab, int index)
+        {
+            Label tab = new Label();
+            tab.Text = text;
+            tab.ForeColor = Muted;
+            tab.Font = new Font(FontName, 11F, FontStyle.Bold);
+            tab.AutoSize = true;
+            tab.Location = new Point(x, P(8));
+            tab.Cursor = Cursors.Hand;
+            tab.Click += delegate { onTab(index); };
+            return tab;
         }
 
         Label AddMetric(int y, string label)
@@ -217,6 +227,20 @@ namespace KimiUsageWidget
             Controls.Add(value);
             return value;
         }
+
+        public void SetActive(int active)
+        {
+            tab7.ForeColor = active == 0 ? Accent : Muted;
+            tab30.ForeColor = active == 1 ? Accent : Muted;
+        }
+
+        public void SetValues(Totals t)
+        {
+            InputValue.Text = UsageData.Format(t.Input);
+            OutputValue.Text = UsageData.Format(t.Output);
+            HitValue.Text = t.Hit.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+            sub.Text = t.Calls.ToString(CultureInfo.InvariantCulture) + " 次请求";
+        }
     }
 
     public class MainForm : Form
@@ -227,7 +251,9 @@ namespace KimiUsageWidget
         static readonly Color Fore = Color.FromArgb(232, 234, 241);
 
         Label statusLabel, priceLabel;
-        UsageCard[] cards = new UsageCard[2];
+        UsageCard card;
+        Totals[] totals = new Totals[2];
+        int activeIndex = 0;
         NotifyIcon trayIcon;
         bool exiting = false;
 
@@ -238,7 +264,7 @@ namespace KimiUsageWidget
             float scale = 1F;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96F;
             Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
-            ClientSize = new Size(S(576), S(204));
+            ClientSize = new Size(S(380), S(204));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -269,24 +295,8 @@ namespace KimiUsageWidget
             statusLabel.ForeColor = Muted;
             statusLabel.Font = new Font(FontName, 9.5F);
             statusLabel.AutoSize = true;
-            statusLabel.Location = new Point(S(144), S(14));
+            statusLabel.Location = new Point(S(160), S(14));
             Controls.Add(statusLabel);
-
-            cards[0] = new UsageCard("近 7 天", S(262), S(116));
-            cards[0].Location = new Point(S(18), S(44));
-            Controls.Add(cards[0]);
-
-            cards[1] = new UsageCard("近 30 天", S(262), S(116));
-            cards[1].Location = new Point(S(296), S(44));
-            Controls.Add(cards[1]);
-
-            priceLabel = new Label();
-            priceLabel.Text = "等效 DS 价（deepseek-flash）：—";
-            priceLabel.ForeColor = Muted;
-            priceLabel.Font = new Font(FontName, 9.5F);
-            priceLabel.AutoSize = true;
-            priceLabel.Location = new Point(S(18), S(171));
-            Controls.Add(priceLabel);
 
             Button refreshButton = new Button();
             refreshButton.Text = "刷新";
@@ -296,9 +306,21 @@ namespace KimiUsageWidget
             refreshButton.ForeColor = Fore;
             refreshButton.Font = new Font(FontName, 9.5F);
             refreshButton.Size = new Size(S(58), S(26));
-            refreshButton.Location = new Point(S(500), S(166));
+            refreshButton.Location = new Point(S(304), S(7));
             refreshButton.Click += delegate { RefreshData(); };
             Controls.Add(refreshButton);
+
+            card = new UsageCard(S(344), S(116), SelectWindow);
+            card.Location = new Point(S(18), S(44));
+            Controls.Add(card);
+
+            priceLabel = new Label();
+            priceLabel.Text = "等效DSF：—";
+            priceLabel.ForeColor = Muted;
+            priceLabel.Font = new Font(FontName, 9.5F);
+            priceLabel.AutoSize = true;
+            priceLabel.Location = new Point(S(18), S(171));
+            Controls.Add(priceLabel);
 
             trayIcon = new NotifyIcon();
             try
@@ -342,6 +364,20 @@ namespace KimiUsageWidget
             RefreshData();
         }
 
+        void SelectWindow(int index)
+        {
+            activeIndex = index;
+            ApplySelection();
+        }
+
+        void ApplySelection()
+        {
+            Totals t = totals[activeIndex];
+            card.SetActive(activeIndex);
+            card.SetValues(t);
+            priceLabel.Text = string.Format(CultureInfo.InvariantCulture, "等效DSF：¥{0:0.00}", t.Cost);
+        }
+
         void ShowWindow()
         {
             Show();
@@ -354,18 +390,11 @@ namespace KimiUsageWidget
         void RefreshData()
         {
             List<UsageEvent> events = UsageData.LoadEvents();
-            double[] costs = new double[2];
             for (int i = 0; i < 2; i++)
             {
-                Totals t = UsageData.Summarize(events, UsageData.DayWindows[i]);
-                cards[i].InputValue.Text = UsageData.Format(t.Input);
-                cards[i].OutputValue.Text = UsageData.Format(t.Output);
-                cards[i].HitValue.Text = t.Hit.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-                cards[i].Sub.Text = t.Calls.ToString(CultureInfo.InvariantCulture) + " 次请求";
-                costs[i] = t.Cost;
+                totals[i] = UsageData.Summarize(events, UsageData.DayWindows[i]);
             }
-            priceLabel.Text = string.Format(CultureInfo.InvariantCulture,
-                "等效 DS 价（deepseek-flash）：7 天 ¥{0:0.00} · 30 天 ¥{1:0.00}", costs[0], costs[1]);
+            ApplySelection();
             statusLabel.Text = "更新于 " + DateTime.Now.ToString("HH:mm");
         }
     }

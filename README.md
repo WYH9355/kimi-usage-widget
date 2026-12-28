@@ -1,6 +1,6 @@
 # Kimi Code 用量小窗
 
-一个简洁的 Kimi Code 本机用量统计小工具：桌面小窗显示 **近 7 天 / 近 30 天** 的输入 tokens、输出 tokens、缓存命中率，以及按 DeepSeek V4.1 Flash 官方价格折算的等效费用。
+一个简洁的 Kimi Code 本机用量统计小工具：桌面小窗点击标签切换 **近 7 天 / 近 30 天**，显示输入 tokens、输出 tokens、缓存命中率，以及按 DeepSeek V4.1 Flash 官方价格折算的等效费用（等效DSF）。
 
 ## 直接使用（推荐）
 
@@ -20,7 +20,7 @@
 - **输入 tokens**：总输入 = 未命中缓存输入 + 缓存读取 + 缓存创建
 - **输出 tokens**：模型输出
 - **缓存命中率**：全部请求的缓存读取 token ÷ 总输入 token（token 加权，不是按请求数简单平均）
-- **等效 DS 价**：按 DeepSeek 官方 `deepseek-flash`（DeepSeek-V4.1-Flash-1214）人民币价格估算
+- **等效DSF**：按 DeepSeek 官方 `deepseek-flash`（DeepSeek-V4.1-Flash-1214）人民币价格估算
   - 缓存未命中输入：高峰 ¥2 / 空闲 ¥1 每百万 tokens
   - 缓存命中输入：高峰 ¥0.04 / 空闲 ¥0.02 每百万 tokens
   - 输出：高峰 ¥8 / 空闲 ¥4 每百万 tokens
