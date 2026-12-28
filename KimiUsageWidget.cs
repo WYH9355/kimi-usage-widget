@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -384,6 +385,68 @@ namespace KimiUsageWidget
         }
     }
 
+
+    internal class RefreshIcon : Control
+    {
+        bool hover = false;
+        static readonly Color Fore = Color.FromArgb(232, 234, 241);
+        static readonly Color Accent = Color.FromArgb(122, 162, 247);
+        static readonly Color HoverBg = Color.FromArgb(43, 46, 58);
+
+        public RefreshIcon()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor |
+                     ControlStyles.ResizeRedraw, true);
+            BackColor = Color.Transparent;
+            Cursor = Cursors.Hand;
+            TabStop = false;
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float cx = Width / 2F, cy = Height / 2F;
+            float r = Math.Min(Width, Height) / 2F - 4.5F;
+            if (hover)
+            {
+                using (SolidBrush bg = new SolidBrush(HoverBg))
+                    g.FillEllipse(bg, cx - r - 3F, cy - r - 3F, 2F * (r + 3F), 2F * (r + 3F));
+            }
+            using (Pen pen = new Pen(hover ? Accent : Fore, 1.9F))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                g.DrawArc(pen, cx - r, cy - r, 2F * r, 2F * r, 45F, 280F);
+            }
+            double theta = (45.0 + 280.0) * Math.PI / 180.0;
+            float ex = cx + r * (float)Math.Cos(theta);
+            float ey = cy + r * (float)Math.Sin(theta);
+            float tx = -(float)Math.Sin(theta), ty = (float)Math.Cos(theta);
+            float nx = (float)Math.Cos(theta), ny = (float)Math.Sin(theta);
+            PointF tip = new PointF(ex + tx * 4.2F, ey + ty * 4.2F);
+            PointF b1 = new PointF(ex - tx * 0.6F + nx * 3.3F, ey - ty * 0.6F + ny * 3.3F);
+            PointF b2 = new PointF(ex - tx * 0.6F - nx * 3.3F, ey - ty * 0.6F - ny * 3.3F);
+            using (SolidBrush brush = new SolidBrush(hover ? Accent : Fore))
+                g.FillPolygon(brush, new PointF[] { tip, b1, b2 });
+        }
+    }
+
     public class MainForm : Form
     {
         const string FontName = "Microsoft YaHei UI";
@@ -427,10 +490,10 @@ namespace KimiUsageWidget
 
             priceLabel = new Label();
             priceLabel.Text = "等效DSF：—";
-            priceLabel.ForeColor = Fore;
-            priceLabel.Font = new Font(FontName, 12.5F, FontStyle.Bold);
+            priceLabel.ForeColor = Muted;
+            priceLabel.Font = new Font(FontName, 9.5F);
             priceLabel.AutoSize = true;
-            priceLabel.Location = new Point(S(18), S(10));
+            priceLabel.Location = new Point(S(18), S(14));
             Controls.Add(priceLabel);
 
             statusLabel = new Label();
@@ -438,18 +501,13 @@ namespace KimiUsageWidget
             statusLabel.ForeColor = Muted;
             statusLabel.Font = new Font(FontName, 9.5F);
             statusLabel.AutoSize = true;
-            statusLabel.Location = new Point(S(174), S(14));
+            statusLabel.Location = new Point(S(132), S(14));
             Controls.Add(statusLabel);
 
-            Button refreshButton = new Button();
-            refreshButton.Text = "↻";
-            refreshButton.FlatStyle = FlatStyle.Flat;
-            refreshButton.FlatAppearance.BorderSize = 0;
-            refreshButton.BackColor = Color.FromArgb(43, 46, 58);
-            refreshButton.ForeColor = Fore;
-            refreshButton.Font = new Font("Segoe UI Symbol", 12.5F, FontStyle.Bold);
-            refreshButton.Size = new Size(S(58), S(26));
-            refreshButton.Location = new Point(S(304), S(7));
+            RefreshIcon refreshButton = new RefreshIcon();
+            refreshButton.AccessibleName = "刷新";
+            refreshButton.Size = new Size(S(24), S(24));
+            refreshButton.Location = new Point(S(338), S(10));
             refreshButton.Click += delegate { RefreshData(); };
             Controls.Add(refreshButton);
 
