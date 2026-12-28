@@ -307,7 +307,7 @@ namespace KimiUsageWidget
 
         int P(int v)
         {
-            return (int)Math.Round(v * cardWidth / 344.0);
+            return (int)Math.Round(v * cardWidth / 264.0);
         }
 
         public UsageCard(int width, int height, Action<int> onTab)
@@ -316,7 +316,7 @@ namespace KimiUsageWidget
             Size = new Size(width, height);
 
             tab7 = MakeTab("近 7 天", P(12), onTab, 0);
-            tab30 = MakeTab("近 30 天", P(92), onTab, 1);
+            tab30 = MakeTab("近 30 天", P(82), onTab, 1);
             Controls.Add(tab7);
             Controls.Add(tab30);
 
@@ -325,8 +325,8 @@ namespace KimiUsageWidget
             sub.ForeColor = Muted;
             sub.Font = new Font(FontName, 8.5F);
             sub.AutoSize = false;
-            sub.Size = new Size(P(110), P(20));
-            sub.Location = new Point(width - P(12) - P(110), P(10));
+            sub.Size = new Size(P(100), P(20));
+            sub.Location = new Point(width - P(12) - P(100), P(10));
             sub.TextAlign = ContentAlignment.MiddleRight;
             Controls.Add(sub);
 
@@ -363,8 +363,8 @@ namespace KimiUsageWidget
             value.ForeColor = Fore;
             value.Font = new Font(FontName, 11.5F, FontStyle.Bold);
             value.AutoSize = false;
-            value.Size = new Size(P(110), P(22));
-            value.Location = new Point(cardWidth - P(12) - P(110), y);
+            value.Size = new Size(P(92), P(22));
+            value.Location = new Point(cardWidth - P(12) - P(92), y);
             value.TextAlign = ContentAlignment.MiddleRight;
             Controls.Add(value);
             return value;
@@ -470,7 +470,7 @@ namespace KimiUsageWidget
             float scale = 1F;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96F;
             Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
-            ClientSize = new Size(S(380), S(204));
+            ClientSize = new Size(S(300), S(204));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -507,11 +507,11 @@ namespace KimiUsageWidget
             RefreshIcon refreshButton = new RefreshIcon();
             refreshButton.AccessibleName = "刷新";
             refreshButton.Size = new Size(S(24), S(24));
-            refreshButton.Location = new Point(S(338), S(10));
+            refreshButton.Location = new Point(S(258), S(10));
             refreshButton.Click += delegate { RefreshData(); };
             Controls.Add(refreshButton);
 
-            card = new UsageCard(S(344), S(116), SelectWindow);
+            card = new UsageCard(S(264), S(116), SelectWindow);
             card.Location = new Point(S(18), S(44));
             Controls.Add(card);
 
