@@ -407,7 +407,7 @@ namespace KimiUsageWidget
             float scale = 1F;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96F;
             Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
-            ClientSize = new Size(S(380), S(224));
+            ClientSize = new Size(S(380), S(204));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -425,20 +425,20 @@ namespace KimiUsageWidget
             }
             catch { }
 
-            Label title = new Label();
-            title.Text = "等效DSF";
-            title.ForeColor = Fore;
-            title.Font = new Font(FontName, 12.5F, FontStyle.Bold);
-            title.AutoSize = true;
-            title.Location = new Point(S(18), S(10));
-            Controls.Add(title);
+            priceLabel = new Label();
+            priceLabel.Text = "等效DSF：—";
+            priceLabel.ForeColor = Fore;
+            priceLabel.Font = new Font(FontName, 12.5F, FontStyle.Bold);
+            priceLabel.AutoSize = true;
+            priceLabel.Location = new Point(S(18), S(10));
+            Controls.Add(priceLabel);
 
             statusLabel = new Label();
             statusLabel.Text = "";
             statusLabel.ForeColor = Muted;
             statusLabel.Font = new Font(FontName, 9.5F);
             statusLabel.AutoSize = true;
-            statusLabel.Location = new Point(S(132), S(14));
+            statusLabel.Location = new Point(S(174), S(14));
             Controls.Add(statusLabel);
 
             Button refreshButton = new Button();
@@ -465,14 +465,6 @@ namespace KimiUsageWidget
             quotaLabel.Location = new Point(S(18), S(170));
             Controls.Add(quotaLabel);
             toolTip = new ToolTip();
-
-            priceLabel = new Label();
-            priceLabel.Text = "等效DSF：—";
-            priceLabel.ForeColor = Muted;
-            priceLabel.Font = new Font(FontName, 9.5F);
-            priceLabel.AutoSize = true;
-            priceLabel.Location = new Point(S(18), S(191));
-            Controls.Add(priceLabel);
 
             trayIcon = new NotifyIcon();
             try
