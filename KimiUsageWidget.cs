@@ -650,9 +650,9 @@ namespace KimiUsageWidget
             ToolStripMenuItem showItem = new ToolStripMenuItem("显示窗口");
             showItem.ForeColor = Fore;
             showItem.Font = new Font(FontName, 10F);
-            showItem.Padding = new Padding(S(12), 0, S(10), 0);
+            showItem.Padding = new Padding(S(8), 0, S(8), 0);
             showItem.AutoSize = false;
-            showItem.Size = new Size(S(88), S(34));
+            showItem.Size = new Size(S(80), S(28));
             showItem.TextAlign = ContentAlignment.MiddleLeft;
             showItem.Click += delegate { ShowWindow(); };
             ToolStripSeparator sepItem = new ToolStripSeparator();
@@ -660,9 +660,9 @@ namespace KimiUsageWidget
             ToolStripMenuItem exitItem = new ToolStripMenuItem("退出");
             exitItem.ForeColor = Color.FromArgb(244, 168, 168);
             exitItem.Font = new Font(FontName, 10F);
-            exitItem.Padding = new Padding(S(12), 0, S(10), 0);
+            exitItem.Padding = new Padding(S(8), 0, S(8), 0);
             exitItem.AutoSize = false;
-            exitItem.Size = new Size(S(88), S(34));
+            exitItem.Size = new Size(S(80), S(28));
             exitItem.TextAlign = ContentAlignment.MiddleLeft;
             exitItem.Click += delegate
             {
@@ -674,7 +674,18 @@ namespace KimiUsageWidget
             menu.Items.Add(showItem);
             menu.Items.Add(sepItem);
             menu.Items.Add(exitItem);
-            menu.Opened += delegate { ApplyMenuRegion(menu); };
+            menu.Opened += delegate
+            {
+                Size textSize = TextRenderer.MeasureText(showItem.Text, showItem.Font, Size.Empty, TextFormatFlags.NoPadding);
+                int leftGap = menu.Padding.Left + showItem.Padding.Left;
+                int targetWidth = leftGap * 2 + textSize.Width;
+                if (menu.Width > targetWidth)
+                {
+                    menu.AutoSize = false;
+                    menu.Width = targetWidth;
+                }
+                ApplyMenuRegion(menu);
+            };
             menu.SizeChanged += delegate { ApplyMenuRegion(menu); };
             trayIcon.ContextMenuStrip = menu;
             trayIcon.DoubleClick += delegate { ShowWindow(); };
