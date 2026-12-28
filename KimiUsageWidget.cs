@@ -645,18 +645,20 @@ namespace KimiUsageWidget
             ToolStripMenuItem showItem = new ToolStripMenuItem("显示窗口");
             showItem.ForeColor = Fore;
             showItem.Font = new Font(FontName, 10F);
-            showItem.Padding = new Padding(S(10), S(4), S(10), S(4));
+            showItem.Padding = new Padding(S(12), 0, S(10), 0);
             showItem.AutoSize = false;
-            showItem.Size = new Size(S(94), S(34));
+            showItem.Size = new Size(S(88), S(34));
+            showItem.TextAlign = ContentAlignment.MiddleLeft;
             showItem.Click += delegate { ShowWindow(); };
             ToolStripSeparator sepItem = new ToolStripSeparator();
             sepItem.Margin = new Padding(6, 2, 6, 2);
             ToolStripMenuItem exitItem = new ToolStripMenuItem("退出");
             exitItem.ForeColor = Color.FromArgb(244, 168, 168);
             exitItem.Font = new Font(FontName, 10F);
-            exitItem.Padding = new Padding(S(10), S(4), S(10), S(4));
+            exitItem.Padding = new Padding(S(12), 0, S(10), 0);
             exitItem.AutoSize = false;
-            exitItem.Size = new Size(S(94), S(34));
+            exitItem.Size = new Size(S(88), S(34));
+            exitItem.TextAlign = ContentAlignment.MiddleLeft;
             exitItem.Click += delegate
             {
                 exiting = true;
