@@ -1,0 +1,53 @@
+# Kimi Code 用量小窗
+
+一个简洁的 Kimi Code 本机用量统计小工具：桌面小窗显示 **近 7 天 / 近 30 天** 的输入 tokens、输出 tokens、缓存命中率，以及按 DeepSeek V4.1 Flash 官方价格折算的等效费用。
+
+## 直接使用（推荐）
+
+下载仓库里的 `KimiUsageWidget.exe`，双击运行即可。
+
+- 单文件 exe，约 17 KB，依赖 Windows 10/11 自带的 .NET Framework 4.8，无需安装 Python
+- 读取 `%USERPROFILE%\.kimi-code\sessions\` 下的 `usage.record`（设置过 `KIMI_CODE_HOME` 时读取该目录）
+- 仅在本机读取和计算，不联网、不上传数据，不读取对话正文或 API Key
+- 窗口置顶，每 60 秒自动刷新
+- 点击关闭按钮会缩到系统托盘，单击/双击托盘图标恢复显示，托盘右键菜单「退出」才真正结束程序
+- 标题栏只有关闭按钮（无最小化/最大化）
+
+首次打开若 Windows 提示缺少 .NET Framework，请安装 .NET Framework 4.8（Windows 10/11 一般已内置）。
+
+## 统计口径
+
+- **输入 tokens**：总输入 = 未命中缓存输入 + 缓存读取 + 缓存创建
+- **输出 tokens**：模型输出
+- **缓存命中率**：全部请求的缓存读取 token ÷ 总输入 token（token 加权，不是按请求数简单平均）
+- **等效 DS 价**：按 DeepSeek 官方 `deepseek-flash`（DeepSeek-V4.1-Flash-1214）人民币价格估算
+  - 缓存未命中输入：高峰 ¥2 / 空闲 ¥1 每百万 tokens
+  - 缓存命中输入：高峰 ¥0.04 / 空闲 ¥0.02 每百万 tokens
+  - 输出：高峰 ¥8 / 空闲 ¥4 每百万 tokens
+  - 高峰时段：北京时间周一至周五 9:00–12:00、14:00–18:00；Web 端节假日规则未纳入，节假日白天会按高峰价略多算一点
+
+## 源码与构建
+
+主程序为 C# WinForms 单文件：
+
+- `KimiUsageWidget.cs` — 主程序源码
+- `app.manifest` — DPI 感知清单
+- `kimi_usage.ico` — 窗口/托盘图标
+
+使用 Windows 自带的 .NET Framework 4.8 C# 编译器构建：
+
+```bat
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -target:winexe ^
+  -out:KimiUsageWidget.exe ^
+  -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Web.Extensions.dll -r:System.Core.dll ^
+  -win32manifest:app.manifest -win32icon:kimi_usage.ico ^
+  -resource:kimi_usage.ico,kimi_usage.ico KimiUsageWidget.cs
+```
+
+## Python 版（旧版，可选）
+
+根目录还保留了早期 Python 版：`kimi_usage_simple.py`、`打开用量.bat`，需要本机安装 Python 3 并带 Tkinter。功能与 C# 版一致，推荐优先使用 exe。
+
+## 许可
+
+个人自用工具，无官方关联。DeepSeek 价格以官方页面为准，估算结果仅供参考。
