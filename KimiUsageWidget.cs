@@ -124,8 +124,9 @@ namespace KimiUsageWidget
             req.Method = "GET";
             req.Accept = "application/json";
             req.UserAgent = "KimiUsageWidget/1.1";
-            req.Timeout = 6000;
-            req.ReadWriteTimeout = 6000;
+            req.Proxy = null;
+            req.Timeout = 12000;
+            req.ReadWriteTimeout = 12000;
             req.Headers["Authorization"] = "Bearer " + key;
             if (workspace != null) req.Headers["x-vela-workspace-id"] = workspace;
             using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
@@ -151,7 +152,7 @@ namespace KimiUsageWidget
         public static OpenDesignQuota FetchOpenDesignQuota()
         {
             OpenDesignQuota q = new OpenDesignQuota();
-            q.Text = "OpenDesign：未登录";
+            q.Text = "ODG：未登录";
             q.Tooltip = "";
             string key = null;
             string api = "https://amr-api.open-design.ai";
@@ -175,7 +176,7 @@ namespace KimiUsageWidget
             }
             if (string.IsNullOrEmpty(key))
             {
-                q.Text = "OpenDesign：未授权";
+                q.Text = "ODG：未授权";
                 return q;
             }
             try
@@ -187,7 +188,7 @@ namespace KimiUsageWidget
                 string ws = cur.ContainsKey("workspaceId") ? cur["workspaceId"] as string : null;
                 if (string.IsNullOrEmpty(ws))
                 {
-                    q.Text = "OpenDesign：读取失败";
+                    q.Text = "ODG：读取失败";
                     return q;
                 }
                 Dictionary<string, object> pre = ser.Deserialize<Dictionary<string, object>>(
@@ -229,25 +230,23 @@ namespace KimiUsageWidget
                 }
                 if (five == null && week == null)
                 {
-                    q.Text = "OpenDesign：无套餐";
-                    q.Tooltip = balance.HasValue ? string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value) : "";
+                    q.Text = "ODG：无套餐";
+                    q.Tooltip = "";
                     return q;
                 }
                 List<string> parts = new List<string>();
-                parts.Add("OpenDesign");
+                parts.Add("ODG");
                 if (five.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "5h {0:0.0}%", five.Value));
                 if (week.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "7d {0:0.0}%", week.Value));
-                if (balance.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value));
-                q.Text = string.Join(" · ", parts.ToArray()).Replace("OpenDesign · ", "OpenDesign：");
+                q.Text = string.Join(" · ", parts.ToArray()).Replace("ODG · ", "ODG：");
                 List<string> tips = new List<string>();
                 if (five.HasValue) tips.Add("5h 重置 " + fiveReset);
                 if (week.HasValue) tips.Add("7天重置 " + weekReset);
-                if (balance.HasValue) tips.Add(string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value));
                 q.Tooltip = string.Join("\n", tips.ToArray());
             }
             catch
             {
-                q.Text = "OpenDesign：读取失败";
+                q.Text = "ODG：读取失败";
             }
             return q;
         }
@@ -427,7 +426,7 @@ namespace KimiUsageWidget
             catch { }
 
             Label title = new Label();
-            title.Text = "Kimi Code 用量";
+            title.Text = "等效DSF";
             title.ForeColor = Fore;
             title.Font = new Font(FontName, 12.5F, FontStyle.Bold);
             title.AutoSize = true;
@@ -439,16 +438,16 @@ namespace KimiUsageWidget
             statusLabel.ForeColor = Muted;
             statusLabel.Font = new Font(FontName, 9.5F);
             statusLabel.AutoSize = true;
-            statusLabel.Location = new Point(S(160), S(14));
+            statusLabel.Location = new Point(S(132), S(14));
             Controls.Add(statusLabel);
 
             Button refreshButton = new Button();
-            refreshButton.Text = "刷新";
+            refreshButton.Text = "↻";
             refreshButton.FlatStyle = FlatStyle.Flat;
             refreshButton.FlatAppearance.BorderSize = 0;
             refreshButton.BackColor = Color.FromArgb(43, 46, 58);
             refreshButton.ForeColor = Fore;
-            refreshButton.Font = new Font(FontName, 9.5F);
+            refreshButton.Font = new Font("Segoe UI Symbol", 12.5F, FontStyle.Bold);
             refreshButton.Size = new Size(S(58), S(26));
             refreshButton.Location = new Point(S(304), S(7));
             refreshButton.Click += delegate { RefreshData(); };
@@ -459,7 +458,7 @@ namespace KimiUsageWidget
             Controls.Add(card);
 
             quotaLabel = new Label();
-            quotaLabel.Text = "OpenDesign：读取中…";
+            quotaLabel.Text = "ODG：读取中…";
             quotaLabel.ForeColor = Muted;
             quotaLabel.Font = new Font(FontName, 9.5F);
             quotaLabel.AutoSize = true;
@@ -548,7 +547,7 @@ namespace KimiUsageWidget
                 totals[i] = UsageData.Summarize(events, UsageData.DayWindows[i]);
             }
             ApplySelection();
-            statusLabel.Text = "更新于 " + DateTime.Now.ToString("HH:mm");
+            statusLabel.Text = "更新于 " + DateTime.Now.ToString("HH:mm:ss");
             if (!quotaBusy)
             {
                 quotaBusy = true;
