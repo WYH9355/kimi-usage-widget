@@ -447,8 +447,8 @@ namespace KimiUsageWidget
         {
             if (!e.Item.Selected) return;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            int width = Math.Max(10, e.ToolStrip.Width - 9);
-            Rectangle r = new Rectangle(4, 1, width - 4, Math.Max(1, e.Item.Height - 2));
+            int width = Math.Max(10, e.ToolStrip.Width - 8);
+            Rectangle r = new Rectangle(4, 1, width, Math.Max(1, e.Item.Height - 2));
             using (GraphicsPath path = RoundRect(r, 5))
             using (SolidBrush b = new SolidBrush(Hover))
                 e.Graphics.FillPath(b, path);
@@ -652,7 +652,7 @@ namespace KimiUsageWidget
             showItem.Font = new Font(FontName, 10F);
             showItem.Padding = new Padding(S(8), 0, S(8), 0);
             showItem.AutoSize = false;
-            showItem.Size = new Size(S(80), S(28));
+            showItem.Size = new Size(S(70), S(28));
             showItem.TextAlign = ContentAlignment.MiddleLeft;
             showItem.Click += delegate { ShowWindow(); };
             ToolStripSeparator sepItem = new ToolStripSeparator();
@@ -662,7 +662,7 @@ namespace KimiUsageWidget
             exitItem.Font = new Font(FontName, 10F);
             exitItem.Padding = new Padding(S(8), 0, S(8), 0);
             exitItem.AutoSize = false;
-            exitItem.Size = new Size(S(80), S(28));
+            exitItem.Size = new Size(S(70), S(28));
             exitItem.TextAlign = ContentAlignment.MiddleLeft;
             exitItem.Click += delegate
             {
@@ -677,8 +677,7 @@ namespace KimiUsageWidget
             menu.Opened += delegate
             {
                 Size textSize = TextRenderer.MeasureText(showItem.Text, showItem.Font, Size.Empty, TextFormatFlags.NoPadding);
-                int leftGap = menu.Padding.Left + showItem.Padding.Left;
-                int targetWidth = leftGap * 2 + textSize.Width;
+                int targetWidth = showItem.Padding.Left + textSize.Width;
                 if (menu.Width > targetWidth)
                 {
                     menu.AutoSize = false;
