@@ -47,7 +47,7 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -target:winexe ^
 
 ## Python 版（旧版，可选）
 
-根目录还保留了早期 Python 版：`kimi_usage_simple.py`、`打开用量.bat`，需要本机安装 Python 3 并带 Tkinter。功能与 C# 版一致，推荐优先使用 exe。
+根目录还保留了早期 Python 版：`kimi_usage_simple.py`、`打开用量.bat`，需要本机安装 Python 3 并带 Tkinter。Python 版只包含本地用量统计（不含 OpenDesign 额度），推荐优先使用 exe。
 
 ## 许可
 
