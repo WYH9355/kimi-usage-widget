@@ -647,7 +647,7 @@ namespace KimiUsageWidget
             showItem.Font = new Font(FontName, 10F);
             showItem.Padding = new Padding(S(10), S(4), S(10), S(4));
             showItem.AutoSize = false;
-            showItem.Width = S(88);
+            showItem.Size = new Size(S(94), S(34));
             showItem.Click += delegate { ShowWindow(); };
             ToolStripSeparator sepItem = new ToolStripSeparator();
             sepItem.Margin = new Padding(6, 2, 6, 2);
@@ -656,7 +656,7 @@ namespace KimiUsageWidget
             exitItem.Font = new Font(FontName, 10F);
             exitItem.Padding = new Padding(S(10), S(4), S(10), S(4));
             exitItem.AutoSize = false;
-            exitItem.Width = S(88);
+            exitItem.Size = new Size(S(94), S(34));
             exitItem.Click += delegate
             {
                 exiting = true;
