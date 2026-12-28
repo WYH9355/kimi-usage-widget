@@ -386,6 +386,83 @@ namespace KimiUsageWidget
     }
 
 
+
+    internal class DarkColorTable : ProfessionalColorTable
+    {
+        static readonly Color MenuBg = Color.FromArgb(32, 34, 43);
+        static readonly Color Border = Color.FromArgb(60, 64, 82);
+        static readonly Color Hover = Color.FromArgb(50, 55, 74);
+        static readonly Color Pressed = Color.FromArgb(42, 46, 62);
+
+        public override Color ToolStripDropDownBackground { get { return MenuBg; } }
+        public override Color MenuBorder { get { return Border; } }
+        public override Color MenuItemBorder { get { return Border; } }
+        public override Color MenuItemSelected { get { return Hover; } }
+        public override Color MenuItemSelectedGradientBegin { get { return Hover; } }
+        public override Color MenuItemSelectedGradientEnd { get { return Hover; } }
+        public override Color MenuItemPressedGradientBegin { get { return Pressed; } }
+        public override Color MenuItemPressedGradientEnd { get { return Pressed; } }
+        public override Color ImageMarginGradientBegin { get { return MenuBg; } }
+        public override Color ImageMarginGradientMiddle { get { return MenuBg; } }
+        public override Color ImageMarginGradientEnd { get { return MenuBg; } }
+    }
+
+    internal class DarkMenuRenderer : ToolStripProfessionalRenderer
+    {
+        static readonly Color MenuBg = Color.FromArgb(32, 34, 43);
+        static readonly Color Border = Color.FromArgb(60, 64, 82);
+        static readonly Color Hover = Color.FromArgb(50, 55, 74);
+
+        public DarkMenuRenderer() : base(new DarkColorTable()) { RoundedEdges = false; }
+
+        static GraphicsPath RoundRect(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            GraphicsPath p = new GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (SolidBrush b = new SolidBrush(MenuBg))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (Pen p = new Pen(Border))
+                e.Graphics.DrawRectangle(p, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Selected) return;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle r = new Rectangle(4, 0, e.Item.Width - 8, e.Item.Height);
+            using (GraphicsPath path = RoundRect(r, 5))
+            using (SolidBrush b = new SolidBrush(Hover))
+                e.Graphics.FillPath(b, path);
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Selected ? Color.White : e.Item.ForeColor;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (Pen p = new Pen(Color.FromArgb(54, 58, 74)))
+                e.Graphics.DrawLine(p, 10, y, e.Item.Width - 10, y);
+        }
+    }
+
     internal class RefreshIcon : Control
     {
         bool hover = false;
@@ -536,15 +613,34 @@ namespace KimiUsageWidget
             if (trayIcon.Icon == null) trayIcon.Icon = SystemIcons.Application;
             trayIcon.Text = "Kimi Code 用量（右键退出）";
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("显示窗口", null, delegate { ShowWindow(); });
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("退出", null, delegate
+            menu.Renderer = new DarkMenuRenderer();
+            menu.ShowImageMargin = false;
+            menu.ShowCheckMargin = false;
+            menu.BackColor = Color.FromArgb(32, 34, 43);
+            menu.ForeColor = Fore;
+            menu.Font = new Font(FontName, 10F);
+            menu.Padding = new Padding(0, 4, 0, 4);
+            ToolStripMenuItem showItem = new ToolStripMenuItem("显示窗口");
+            showItem.ForeColor = Fore;
+            showItem.Font = new Font(FontName, 10F);
+            showItem.Padding = new Padding(10, 4, 12, 4);
+            showItem.Click += delegate { ShowWindow(); };
+            ToolStripSeparator sepItem = new ToolStripSeparator();
+            sepItem.Margin = new Padding(6, 2, 6, 2);
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出");
+            exitItem.ForeColor = Color.FromArgb(244, 168, 168);
+            exitItem.Font = new Font(FontName, 10F);
+            exitItem.Padding = new Padding(10, 4, 12, 4);
+            exitItem.Click += delegate
             {
                 exiting = true;
                 trayIcon.Visible = false;
                 Close();
                 Application.Exit();
-            });
+            };
+            menu.Items.Add(showItem);
+            menu.Items.Add(sepItem);
+            menu.Items.Add(exitItem);
             trayIcon.ContextMenuStrip = menu;
             trayIcon.DoubleClick += delegate { ShowWindow(); };
             trayIcon.Visible = true;
