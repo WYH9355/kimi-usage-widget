@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -116,6 +117,141 @@ namespace KimiUsageWidget
             return t;
         }
 
+        static string HttpGetJson(string url, string key, string workspace)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "GET";
+            req.Accept = "application/json";
+            req.UserAgent = "KimiUsageWidget/1.1";
+            req.Timeout = 6000;
+            req.ReadWriteTimeout = 6000;
+            req.Headers["Authorization"] = "Bearer " + key;
+            if (workspace != null) req.Headers["x-vela-workspace-id"] = workspace;
+            using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+            using (StreamReader sr = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
+            {
+                return sr.ReadToEnd();
+            }
+        }
+
+        static string FormatReset(object value)
+        {
+            string s = value as string;
+            if (string.IsNullOrEmpty(s)) return "";
+            DateTimeOffset dto;
+            if (DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out dto))
+            {
+                return dto.ToLocalTime().ToString("MM-dd HH:mm", CultureInfo.InvariantCulture);
+            }
+            return "";
+        }
+
+        public static OpenDesignQuota FetchOpenDesignQuota()
+        {
+            OpenDesignQuota q = new OpenDesignQuota();
+            q.Text = "OpenDesign：未登录";
+            q.Tooltip = "";
+            string key = null;
+            string api = "https://amr-api.open-design.ai";
+            try
+            {
+                string configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".amr", "config.json");
+                if (!File.Exists(configPath)) return q;
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                ser.MaxJsonLength = int.MaxValue;
+                Dictionary<string, object> cfg = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(configPath, Encoding.UTF8));
+                Dictionary<string, object> profiles = cfg.ContainsKey("profiles") ? cfg["profiles"] as Dictionary<string, object> : null;
+                Dictionary<string, object> prod = profiles != null && profiles.ContainsKey("prod") ? profiles["prod"] as Dictionary<string, object> : null;
+                if (prod == null) return q;
+                key = prod.ContainsKey("controlKey") ? prod["controlKey"] as string : null;
+                string apiUrl = prod.ContainsKey("apiUrl") ? prod["apiUrl"] as string : null;
+                if (!string.IsNullOrEmpty(apiUrl)) api = apiUrl.TrimEnd('/');
+            }
+            catch
+            {
+                return q;
+            }
+            if (string.IsNullOrEmpty(key))
+            {
+                q.Text = "OpenDesign：未授权";
+                return q;
+            }
+            try
+            {
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                ser.MaxJsonLength = int.MaxValue;
+                Dictionary<string, object> cur = ser.Deserialize<Dictionary<string, object>>(
+                    HttpGetJson(api + "/api/v1/workspaces/current", key, null));
+                string ws = cur.ContainsKey("workspaceId") ? cur["workspaceId"] as string : null;
+                if (string.IsNullOrEmpty(ws))
+                {
+                    q.Text = "OpenDesign：读取失败";
+                    return q;
+                }
+                Dictionary<string, object> pre = ser.Deserialize<Dictionary<string, object>>(
+                    HttpGetJson(api + "/api/v1/workspaces/" + Uri.EscapeDataString(ws) + "/billing/preflight", key, ws));
+
+                double? five = null, week = null, balance = null;
+                string fiveReset = "", weekReset = "";
+                object balObj;
+                if (pre.TryGetValue("balanceUsd", out balObj) && balObj != null)
+                {
+                    try { balance = Convert.ToDouble(balObj, CultureInfo.InvariantCulture); } catch { }
+                }
+                Dictionary<string, object> cp = pre.ContainsKey("codingPlan") ? pre["codingPlan"] as Dictionary<string, object> : null;
+                bool eligible = false;
+                object eligObj;
+                if (cp != null && cp.TryGetValue("eligible", out eligObj) && eligObj is bool) eligible = (bool)eligObj;
+                object windowsObj;
+                if (eligible && cp.TryGetValue("windows", out windowsObj) && windowsObj is System.Collections.IEnumerable)
+                {
+                    foreach (object item in (System.Collections.IEnumerable)windowsObj)
+                    {
+                        Dictionary<string, object> w = item as Dictionary<string, object>;
+                        if (w == null) continue;
+                        int duration = 0;
+                        if (w.ContainsKey("durationSeconds")) try { duration = Convert.ToInt32(w["durationSeconds"], CultureInfo.InvariantCulture); } catch { }
+                        if (duration != 18000 && duration != 604800) continue;
+                        decimal rem = 0, lim = 0;
+                        try
+                        {
+                            rem = w.ContainsKey("remainingCredits") ? Convert.ToDecimal(w["remainingCredits"], CultureInfo.InvariantCulture) : 0;
+                            lim = w.ContainsKey("limitCredits") ? Convert.ToDecimal(w["limitCredits"], CultureInfo.InvariantCulture) : 0;
+                        }
+                        catch { continue; }
+                        if (lim <= 0) continue;
+                        double pct = (double)(rem / lim * 100m);
+                        if (duration == 18000) { five = pct; fiveReset = FormatReset(w.ContainsKey("resetsAt") ? w["resetsAt"] : null); }
+                        else { week = pct; weekReset = FormatReset(w.ContainsKey("resetsAt") ? w["resetsAt"] : null); }
+                    }
+                }
+                if (five == null && week == null)
+                {
+                    q.Text = "OpenDesign：无套餐";
+                    q.Tooltip = balance.HasValue ? string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value) : "";
+                    return q;
+                }
+                List<string> parts = new List<string>();
+                parts.Add("OpenDesign");
+                if (five.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "5h {0:0.0}%", five.Value));
+                if (week.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "7d {0:0.0}%", week.Value));
+                if (balance.HasValue) parts.Add(string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value));
+                q.Text = string.Join(" · ", parts.ToArray()).Replace("OpenDesign · ", "OpenDesign：");
+                List<string> tips = new List<string>();
+                if (five.HasValue) tips.Add("5h 重置 " + fiveReset);
+                if (week.HasValue) tips.Add("7天重置 " + weekReset);
+                if (balance.HasValue) tips.Add(string.Format(CultureInfo.InvariantCulture, "钱包 ${0:0.00}", balance.Value));
+                q.Tooltip = string.Join("\n", tips.ToArray());
+            }
+            catch
+            {
+                q.Text = "OpenDesign：读取失败";
+            }
+            return q;
+        }
+
         public static string Format(long n)
         {
             double d = (double)n;
@@ -134,6 +270,12 @@ namespace KimiUsageWidget
     {
         public long Input, Other, Cache, Create, Output, Calls;
         public double Hit, Cost;
+    }
+
+    internal class OpenDesignQuota
+    {
+        public string Text;
+        public string Tooltip;
     }
 
     internal class CardPanel : Panel
@@ -250,12 +392,14 @@ namespace KimiUsageWidget
         static readonly Color Muted = Color.FromArgb(163, 168, 188);
         static readonly Color Fore = Color.FromArgb(232, 234, 241);
 
-        Label statusLabel, priceLabel;
+        Label statusLabel, priceLabel, quotaLabel;
+        ToolTip toolTip;
         UsageCard card;
         Totals[] totals = new Totals[2];
         int activeIndex = 0;
         NotifyIcon trayIcon;
         bool exiting = false;
+        volatile bool quotaBusy = false;
 
         public MainForm()
         {
@@ -264,7 +408,7 @@ namespace KimiUsageWidget
             float scale = 1F;
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96F;
             Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
-            ClientSize = new Size(S(380), S(204));
+            ClientSize = new Size(S(380), S(224));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -314,12 +458,21 @@ namespace KimiUsageWidget
             card.Location = new Point(S(18), S(44));
             Controls.Add(card);
 
+            quotaLabel = new Label();
+            quotaLabel.Text = "OpenDesign：读取中…";
+            quotaLabel.ForeColor = Muted;
+            quotaLabel.Font = new Font(FontName, 9.5F);
+            quotaLabel.AutoSize = true;
+            quotaLabel.Location = new Point(S(18), S(170));
+            Controls.Add(quotaLabel);
+            toolTip = new ToolTip();
+
             priceLabel = new Label();
             priceLabel.Text = "等效DSF：—";
             priceLabel.ForeColor = Muted;
             priceLabel.Font = new Font(FontName, 9.5F);
             priceLabel.AutoSize = true;
-            priceLabel.Location = new Point(S(18), S(171));
+            priceLabel.Location = new Point(S(18), S(191));
             Controls.Add(priceLabel);
 
             trayIcon = new NotifyIcon();
@@ -361,7 +514,7 @@ namespace KimiUsageWidget
             timer.Tick += delegate { RefreshData(); };
             timer.Start();
 
-            RefreshData();
+            Load += delegate { RefreshData(); };
         }
 
         void SelectWindow(int index)
@@ -396,6 +549,27 @@ namespace KimiUsageWidget
             }
             ApplySelection();
             statusLabel.Text = "更新于 " + DateTime.Now.ToString("HH:mm");
+            if (!quotaBusy)
+            {
+                quotaBusy = true;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    OpenDesignQuota q = UsageData.FetchOpenDesignQuota();
+                    try
+                    {
+                        BeginInvoke((MethodInvoker)delegate
+                        {
+                            quotaLabel.Text = q.Text;
+                            if (toolTip != null) toolTip.SetToolTip(quotaLabel, q.Tooltip ?? "");
+                            quotaBusy = false;
+                        });
+                    }
+                    catch
+                    {
+                        quotaBusy = false;
+                    }
+                });
+            }
         }
     }
 
