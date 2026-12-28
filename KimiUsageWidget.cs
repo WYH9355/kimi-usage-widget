@@ -456,8 +456,13 @@ namespace KimiUsageWidget
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = e.Item.Selected ? Color.White : e.Item.ForeColor;
-            base.OnRenderItemText(e);
+            Color color = e.Item.Selected ? Color.White : e.Item.ForeColor;
+            int left = e.Item.Padding.Left;
+            int width = Math.Max(1, e.Item.Width - left - e.Item.Padding.Right);
+            Rectangle r = new Rectangle(left, 0, width, e.Item.Height);
+            TextRenderer.DrawText(e.Graphics, e.Item.Text, e.Item.Font, r, color,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
 
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
