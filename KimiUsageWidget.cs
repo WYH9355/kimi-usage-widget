@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -443,7 +444,8 @@ namespace KimiUsageWidget
         {
             if (!e.Item.Selected) return;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle r = new Rectangle(4, 0, e.Item.Width - 8, e.Item.Height);
+            int width = Math.Max(10, e.ToolStrip.Width - 9);
+            Rectangle r = new Rectangle(4, 1, width - 4, Math.Max(1, e.Item.Height - 2));
             using (GraphicsPath path = RoundRect(r, 5))
             using (SolidBrush b = new SolidBrush(Hover))
                 e.Graphics.FillPath(b, path);
@@ -526,6 +528,23 @@ namespace KimiUsageWidget
 
     public class MainForm : Form
     {
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int round = 2;
+                DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
+                int dark = 1;
+                DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+                DwmSetWindowAttribute(Handle, 19, ref dark, sizeof(int));
+            }
+            catch { }
+        }
+
         const string FontName = "Microsoft YaHei UI";
         static readonly Color Bg = Color.FromArgb(22, 23, 29);
         static readonly Color Muted = Color.FromArgb(163, 168, 188);
